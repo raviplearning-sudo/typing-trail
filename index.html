@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing Trail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for an 8-year-old: bright, friendly, never cluttered
+   IDEA a trail of stepping stones; each stone is one lesson, each unit a new stretch of keyboard
+   PICTURE the keyboard itself, keys lighting up in finger colours as they are learned; two hands show which finger to use
+   COLOUR white ground, sky blue band, sunny yellow for stars and the current letter, one colour per finger
+   TYPE Fredoka for titles, Lexend (made for easy reading) for the letters to type
+   LAYOUT map: blue band with title + learned-keys keyboard, then units as rows of stones; lesson: text, hint, keyboard, hands stacked in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121527);--ink:light-dark(#1b1f33,#eef0fa);--mute:light-dark(#5b6280,#a5abc8);--soft:light-dark(#f2f4fb,#1c2038);--line:light-dark(#d6dbea,#2f3555);--keyb:light-dark(#ffffff,#22274a);--sky:light-dark(#2160e0,#173a8f);--sun:#ffc933;--done:light-dark(#2a9a5e,#5fd69a);--bad:#ef4444;--f0:#a86bf5;--f1:#2fa4f0;--f2:#2fb873;--f3:#ff7f3a;--f4:#8f98ad}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button{font:600 16px Fredoka,system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;background:var(--soft);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.go{background:var(--sun);color:#1b1f33}
+button.go:hover{filter:brightness(1.05)}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+.top{background:var(--sky);color:#fff}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(20px,4vw,48px);align-items:center}
+.top h1{font-size:clamp(40px,6vw,60px)}
+.top p{margin:10px 0 18px;color:#dfe8ff;max-width:34ch}
+.tally{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:18px;font-family:Fredoka;font-size:18px}
+.tally b{font-size:28px;color:var(--sun)}
+.top .kbbox{background:light-dark(#ffffff,#121527);border-radius:18px;padding:12px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.cap{font-size:14px;color:var(--mute);text-align:center;margin-top:8px}
+.kb{display:grid;gap:5px;user-select:none}
+.row{display:flex;gap:5px}
+.key{flex:var(--w,1) 1 0;height:clamp(26px,4.6vw,48px);border-radius:8px;background:var(--keyb);border:1px solid var(--line);border-bottom-width:3px;display:grid;place-items:center;font:600 clamp(10px,1.7vw,17px)/1 Lexend,sans-serif;color:var(--ink);position:relative;transition:transform .08s,background .08s}
+.key small{font-size:.72em;line-height:1.05;text-align:center;white-space:pre}
+.key.mod{font-size:clamp(8px,1.2vw,12px);color:var(--mute)}
+.key.bump::after{content:"";position:absolute;bottom:15%;width:28%;height:2px;border-radius:2px;background:currentColor;opacity:.6}
+.key.tint{background:color-mix(in srgb,var(--c) 24%,var(--keyb));border-color:color-mix(in srgb,var(--c) 55%,var(--keyb))}
+.key.dim{opacity:.4}
+.key.on{background:var(--c);color:#fff;border-color:color-mix(in srgb,var(--c) 65%,#000);transform:translateY(-2px)}
+.key.bad{background:var(--bad);color:#fff;border-color:#a11}
+.unit{padding-block:28px;border-bottom:1px solid var(--line)}
+.unit:last-child{border:0}
+.uhead{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:16px}
+.uhead h2{font-size:clamp(26px,3.4vw,34px);color:var(--uc)}
+.uhead p{margin:0;color:var(--mute)}
+.stones{display:flex;flex-wrap:wrap;gap:22px 14px;position:relative}
+.stone{display:flex;flex-direction:column;align-items:center;gap:6px;width:112px;padding:0;background:none;min-height:0;border-radius:16px;text-align:center}
+.stone .dot{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--uc);color:#fff;font:700 26px Fredoka;box-shadow:0 5px 0 color-mix(in srgb,var(--uc) 60%,#000)}
+.stone .nm{font:500 14px/1.25 Lexend;color:var(--ink)}
+.stone .st{font-size:17px;letter-spacing:2px;color:var(--line);height:20px}
+.stone .st i{font-style:normal;color:var(--sun)}
+.stone.lock{cursor:not-allowed}
+.stone.lock .dot{background:var(--soft);color:var(--mute);box-shadow:0 5px 0 var(--line)}
+.stone.lock .nm{color:var(--mute)}
+.stone.next .dot{outline:4px solid var(--sun);outline-offset:4px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.foot .sp{flex:1}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.tips li{background:var(--soft);border-radius:14px;padding:14px 16px}
+.tips b{font-family:Fredoka;font-size:18px;display:block}
+#lesson{display:none}
+body.in #map{display:none}
+body.in #lesson{display:block}
+.lbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.lbar h2{font-size:clamp(24px,3.4vw,32px);flex:1}
+.stat{font-family:Fredoka;font-size:16px;color:var(--mute);white-space:nowrap}
+.stat b{font-size:22px;color:var(--ink)}
+.prog{height:10px;background:var(--soft);border-radius:9px;overflow:hidden;margin-bottom:16px}
+.prog i{display:block;height:100%;width:0;background:var(--done);transition:width .15s}
+.txt{font:500 clamp(22px,3.6vw,34px)/1.7 Lexend,sans-serif;white-space:pre-wrap;letter-spacing:.03em;background:var(--soft);border-radius:18px;padding:clamp(14px,2.5vw,24px);max-height:9.5em;overflow-y:auto;color:var(--mute)}
+.txt span{border-radius:6px}
+.txt .ok{color:var(--done)}
+.txt .oops{color:var(--bad)}
+.txt .cur{background:var(--sun);color:#1b1f33}
+.txt .cur.err{background:var(--bad);color:#fff;animation:shake .2s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.hint{font:600 clamp(18px,2.6vw,24px) Fredoka;text-align:center;margin:16px 0 12px;min-height:1.4em}
+.hint em{font-style:normal;padding:0 10px;border-radius:8px;color:#fff;background:var(--hc,var(--f4))}
+.hands{display:block;width:100%;max-width:560px;height:auto;margin:10px auto 0}
+.hands .fg{opacity:.35;transition:opacity .1s}
+.hands .fg.on{opacity:1}
+.hands .palm{fill:var(--soft);stroke:var(--line);stroke-width:2}
+.intro{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);display:none;place-items:center;padding:16px;z-index:5;backdrop-filter:blur(3px)}
+.intro.show{display:grid}
+.card{background:var(--bg);border:2px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,36px);max-width:520px;width:100%;text-align:center;box-shadow:0 10px 0 var(--line)}
+.card h3{font-size:clamp(28px,4vw,40px);margin-bottom:10px}
+.card p{margin:8px 0;color:var(--mute)}
+.card .newk{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.card .newk span{font:700 34px Fredoka;width:64px;height:64px;display:grid;place-items:center;border-radius:14px;color:#fff;background:var(--c)}
+.card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.big{font-size:54px;letter-spacing:6px;color:var(--line);line-height:1.1}
+.big i{font-style:normal;color:var(--sun);display:inline-block;animation:pop .5s backwards}
+.big i:nth-child(2){animation-delay:.2s}.big i:nth-child(3){animation-delay:.4s}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.3)}}
+.res{display:flex;justify-content:center;gap:28px;margin:12px 0;font-family:Fredoka}
+.res b{display:block;font-size:34px}
+.res span{color:var(--mute);font-size:15px}
+.nokb{display:none;background:var(--sun);color:#1b1f33;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+@media(hover:none) and (pointer:coarse){.nokb{display:block}}
+@media(max-width:700px){.top .wrap{grid-template-columns:minmax(0,1fr)}.stone{width:96px}.stone .dot{width:60px;height:60px;font-size:22px}.row,.kb{gap:3px}.key{border-radius:5px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map">
+  <header class="top band">
+    <div class="wrap">
+      <div>
+        <h1>Typing Trail</h1>
+        <p>Learn to type one step at a time. Every stone teaches a couple of new keys.</p>
+        <div class="tally"><span><b id="tStars">0</b> stars</span><span><b id="tDone">0</b> of <span id="tAll">0</span> lessons</span></div>
+        <button class="go" id="cont">Start lesson 1</button>
+      </div>
+      <div class="kbbox"><div class="kb" id="kbMap"></div><div class="cap">Coloured keys are the ones you have learned. Each colour is a finger.</div></div>
+    </div>
+  </header>
+  <section class="band" style="padding-bottom:0"><div class="wrap">
+    <ul class="tips">
+      <li><b>Sit tall</b>Feet flat on the floor, screen in front of your nose.</li>
+      <li><b>Find the bumps</b>F and J have little bumps. Your pointer fingers rest there.</li>
+      <li><b>Eyes up</b>Look at the screen, not your hands. Slow and right beats fast and wrong.</li>
+    </ul>
+  </div></section>
+  <main class="band" style="padding-top:8px"><div class="wrap" id="units"></div></main>
+  <footer class="band foot"><div class="wrap foot" style="border:0;padding:0;width:100%">
+    <span class="sp">Progress is saved in this browser. Get 80% right to unlock the next stone.</span>
+    <button id="unlock">Unlock all (parents)</button>
+    <button id="reset">Reset progress</button>
+  </div></footer>
+</div>
+
+<div id="lesson" class="band"><div class="wrap">
+  <div class="nokb">Typing practice works best with a real keyboard plugged in or attached.</div>
+  <div class="lbar">
+    <button id="back">&larr; Trail</button>
+    <h2 id="lTitle">Lesson</h2>
+    <span class="stat"><b id="sWpm">0</b> words/min</span>
+    <span class="stat"><b id="sAcc">100</b>% right</span>
+  </div>
+  <div class="prog"><i id="bar"></i></div>
+  <div class="txt" id="txt"></div>
+  <div class="hint" id="hint"></div>
+  <div class="kb" id="kbL"></div>
+  <svg class="hands" id="hands" viewBox="0 0 600 175" aria-label="Hands showing which finger to use"></svg>
+</div></div>
+
+<div class="intro" id="pop"><div class="card" id="card"></div></div>
+
+<script>
+{
+const ROWS=[
+ {k:'`~ 1! 2@ 3# 4$ 5% 6^ 7& 8* 9( 0) -_ =+',f:'0012334456777',post:['delete',2]},
+ {k:'qQ wW eE rR tT yY uU iI oO pP [{ ]} \\|',f:'0123344567777',pre:['tab',1.5],last:1.5},
+ {k:"aA sS dD fF gG hH jJ kK lL ;: '\"",f:'01233445677',pre:['caps',1.8],post:['enter',2.2]},
+ {k:'zZ xX cC vV bB nN mM ,< .> /?',f:'0123344567',pre:['shift',2.3,'shl'],post:['shift',2.7,'shr']}
+];
+const COL=[0,1,2,3,3,2,1,0,4];
+const FN=['left pinky','left ring finger','left middle finger','left pointer finger','right pointer finger','right middle finger','right ring finger','right pinky','a thumb'];
+const MAP={' ':{id:' ',f:8,sh:false}};
+ROWS.forEach(r=>r.k.split(' ').forEach((p,i)=>{const f=+r.f[i];MAP[p[0]]={id:p[0],f,sh:false};MAP[p[1]]={id:p[0],f,sh:true}}));
+
+const WORDS=[...new Set(`a ad add all as ask dad fad fall falls flask gal gas glad glass had hall has half lad lads lag lass sad salad shall flag flags slash dash flash lash jag gag
+the and is it in to he she we see sea tree free fire tire rest test fast last list just rust dust sit fit hit kit lit pit tip lip hip sip tap top pot hot got not lot dot rat sat hat cat bat mat map cap nap lap van man can fan pan ran tan bed red fed wed web den hen pen ten men net pet jet wet get let yet bus but cut hut nut run sun fun bun pup cup up us cub rub tub dog fog log hog jog box fox six mix fix wax zip zoo zap buzz fizz quiz quit queen quick jump jam jar joy toy boy book cook look took good food moon noon soon spoon star car far park bark dark shark yes yell you your yard year kite bike like hike time line nine fine mine wide ride hide side rope hope note home bone stone frog drop shop ship fish dish wish bird girl word work play day way say stay hay tray milk help hill fill will well bell tell sell egg leg peg beg duck luck truck stick brick trick black block clock sock rock lock pink sink drink think thank tank bank rain train paint tail mail sail wall ball tall small cake lake make take bake game name same came swim trip grip green three water after under over river seven apple happy funny sunny puppy pizza candy snack lunch bread
+art are ear eat tea sit its tie die lie pie per pet rise wise west sweet sugar story party tiger quiet quilt equal`.split(/\s+/))];
+const SENT=['The cat sat on the mat.','I like to read books.','My dog can run very fast.','We went to the park today.','The sun is hot and bright.','I love pizza and ice cream.','The fish swims in the sea.','My friend has a red bike.','Look at the big blue sky.','Frogs can jump very far.','It is fun to play games.','The owl hoots at night.','I can type with ten fingers.','A duck went for a swim.','We had cake at the party.'];
+const QUES=['Can you jump high?','Do you like green apples?','Where is my red hat?','Who ate the last cookie?','Is it time for lunch?','What is your best game?','Can a fish climb a tree?','Why is the sky blue?'];
+const CAPS=['Sam','Mia','Leo','Zoe','Max','Ben','Ava','Tom','Ella','Jack','Lily','Noah','Ruby','Omar','Ivy','Paris','London','Monday','Friday'];
+const CAPSENT=['I am Sam.','Mia and Leo play.','Zoe has a cat.','We go on Monday.','Max likes Ruby.'];
+const STORY='Max the fox wanted to fly. He made wings out of big green leaves. He ran up the hill and jumped. He did not fly, but he rolled all the way down. Max laughed and said, that was the best day ever.';
+const NUMS=['I am 8 years old.','I have 2 cats and 1 dog.','We saw 7 ducks at the pond.','There are 12 eggs in a box.','Count to 10 with me.','The bus came at 9.','She has 3 red balls.','My team won 5 to 4.','It is 20 steps to the door.','We need 6 more points.'];
+
+const UNITS=[
+ {n:'Home row',c:'var(--f3)',d:'Where your fingers live. Everything starts here.',L:[{t:'F and J',k:'fj'},{t:'D and K',k:'dk'},{t:'S and L',k:'sl'},{t:'A and ;',k:'a;'},{t:'G and H',k:'gh'},{t:'Home row words',w:1}]},
+ {n:'Top row',c:'var(--f2)',d:'Reach up, then come back home.',L:[{t:'E and I',k:'ei'},{t:'R and U',k:'ru'},{t:'T and Y',k:'ty'},{t:'W and O',k:'wo'},{t:'Q and P',k:'qp'},{t:'Top row words',w:1}]},
+ {n:'Bottom row',c:'var(--f1)',d:'Reach down for the last letters.',L:[{t:'V and M',k:'vm'},{t:'B and N',k:'bn'},{t:'C and ,',k:'c,'},{t:'X and .',k:'x.'},{t:'Z and /',k:'z/'},{t:'Every letter',w:1}]},
+ {n:'Big letters and sentences',c:'var(--f0)',d:'Shift for capitals, then real sentences.',L:[{t:'Capital letters',x:'cap'},{t:'Short sentences',x:'sent'},{t:'Questions',x:'ques'},{t:'Story time',x:'story'}]},
+ {n:'Number row',c:'#e5487a',d:'The top of the keyboard, for counting.',L:[{t:'1 2 3 4 5',k:'12345'},{t:'6 7 8 9 0',k:'67890'},{t:'Numbers in sentences',x:'nums'}]}
+];
+const LS=[];let pool='';
+UNITS.forEach((u,ui)=>u.L.forEach(l=>{pool+=l.k||'';LS.push({...l,u:ui,pool,keys:l.k||''})}));
+
+let prog={};
+const save=()=>{try{localStorage.setItem('typingTrail',JSON.stringify(prog))}catch(e){}};
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const stars=i=>(prog[i]&&prog[i].s)||0;
+const open=i=>i===0||stars(i-1)>0||prog.all;
+const isLetter=c=>/[a-z]/.test(c);
+
+function gen(l){
+  if(l.x==='cap')return shuffle(CAPS).slice(0,8).join(' ')+' '+shuffle(CAPSENT).slice(0,2).join(' ');
+  if(l.x==='sent')return shuffle(SENT).slice(0,4).join(' ');
+  if(l.x==='ques')return shuffle(QUES).slice(0,4).join(' ');
+  if(l.x==='story')return STORY;
+  if(l.x==='nums')return shuffle(NUMS).slice(0,4).join(' ');
+  const letters=[...l.pool].filter(isLetter);
+  const ok=w=>[...w].every(c=>letters.includes(c));
+  if(l.w){const unit=LS.filter(x=>x.u===l.u).map(x=>x.keys).join('');
+    const pick=shuffle(WORDS.filter(w=>ok(w)&&[...w].some(c=>unit.includes(c))));
+    return pick.slice(0,16).join(' ')}
+  const nw=[...l.keys],out=[];
+  nw.forEach(c=>out.push(c.repeat(3)));
+  for(let i=0;i<4;i++)out.push(rnd(nw)+rnd(nw));
+  const mix=[...new Set([...l.pool])].filter(c=>!/[0-9]/.test(c)||/[0-9]/.test(l.keys));
+  for(let i=0;i<7;i++){let g='';const n=2+Math.floor(Math.random()*3);for(let j=0;j<n;j++)g+=Math.random()<.55?rnd(nw):rnd(/[0-9]/.test(l.keys)?nw:mix);out.push(g)}
+  if(nw.some(isLetter)){const real=shuffle(WORDS.filter(w=>ok(w)&&[...w].some(c=>nw.includes(c))));out.push(...real.slice(0,7))}
+  return out.join(' ');
+}
+
+function kbHTML(){
+  return ROWS.map(r=>{
+    let h='';
+    if(r.pre)h+=`<div class="key mod" style="--w:${r.pre[1]}" data-id="${r.pre[2]||''}">${r.pre[0]}</div>`;
+    r.k.split(' ').forEach((p,i)=>{const f=COL[+r.f[i]],b=p[0],lab=isLetter(b)?b.toUpperCase():`<small>${p[1]==='<'?'&lt;':p[1]==='>'?'&gt;':p[1]==='"'?'&quot;':p[1]}\n${b}</small>`;
+      const w=(i===12&&r.last)?r.last:1;h+=`<div class="key${b==='f'||b==='j'?' bump':''}" style="--w:${w};--c:var(--f${f})" data-id="${b.replace(/"/g,'&quot;')}">${lab}</div>`});
+    if(r.post)h+=`<div class="key mod" style="--w:${r.post[1]}" data-id="${r.post[2]||''}">${r.post[0]}</div>`;
+    return `<div class="row">${h}</div>`}).join('')+`<div class="row"><div class="key mod" style="--w:4"></div><div class="key" style="--w:7;--c:var(--f4)" data-id=" ">space</div><div class="key mod" style="--w:4"></div></div>`;
+}
+const keyEl=(kb,id)=>[...kb.children].flatMap(r=>[...r.children]).find(k=>k.dataset.id===id);
+$('kbMap').innerHTML=kbHTML();$('kbL').innerHTML=kbHTML();
+$('kbL').querySelector('[data-id="shl"]').style.setProperty('--c','var(--f0)');
+$('kbL').querySelector('[data-id="shr"]').style.setProperty('--c','var(--f0)');
+
+function handsSVG(){
+  const fing=[[62,58],[100,78],[138,88],[176,80]];
+  const hand=ids=>`<rect class="palm" x="52" y="96" width="166" height="70" rx="30"/>`+fing.map(([x,h],i)=>`<rect class="fg" data-f="${ids[i]}" x="${x-15}" y="${108-h}" width="30" height="${h+14}" rx="15" fill="var(--f${COL[ids[i]]})"/>`).join('')+`<rect class="fg" data-f="8" x="206" y="108" width="28" height="58" rx="14" fill="var(--f4)" transform="rotate(-38 220 137)"/>`;
+  return `<g>${hand([0,1,2,3])}</g><g transform="translate(600 0) scale(-1 1)">${hand([7,6,5,4])}</g>`;
+}
+$('hands').innerHTML=handsSVG();
+
+function renderMap(){
+  const learned=new Set();LS.forEach((l,i)=>{if(stars(i)>0)[...l.keys].forEach(c=>learned.add(c))});
+  if(LS.some((l,i)=>l.x==='cap'&&stars(i)>0)){learned.add('shl');learned.add('shr')}
+  if(stars(0)>0)learned.add(' ');
+  $('kbMap').querySelectorAll('.key').forEach(k=>{const id=k.dataset.id;k.classList.toggle('tint',learned.has(id));k.classList.toggle('dim',!learned.has(id));if(id==='shl'||id==='shr')k.style.setProperty('--c','var(--f0)')});
+  let total=0,done=0,next=-1;
+  LS.forEach((l,i)=>{total+=stars(i);if(stars(i))done++;else if(next<0&&open(i))next=i});
+  if(next<0)next=LS.findIndex((l,i)=>stars(i)<3);if(next<0)next=0;
+  $('tStars').textContent=total;$('tDone').textContent=done;$('tAll').textContent=LS.length;
+  $('cont').textContent=(done?'Continue: ':'Start: ')+'lesson '+(next+1)+', '+LS[next].t;$('cont').dataset.i=next;
+  let gi=0;
+  $('units').innerHTML=UNITS.map((u,ui)=>`<section class="unit" style="--uc:${u.c}"><div class="uhead"><h2>${ui+1}. ${u.n}</h2><p>${u.d}</p></div><div class="stones">${u.L.map(l=>{const i=gi++,s=stars(i),o=open(i);
+    return `<button class="stone${o?'':' lock'}${i===next?' next':''}" data-i="${i}" ${o?'':'aria-disabled="true"'} aria-label="Lesson ${i+1}: ${l.t.replace(/"/g,'')}"><span class="dot">${o?i+1:'&#128274;'}</span><span class="st">${[1,2,3].map(n=>n<=s?'<i>&#9733;</i>':'&#9733;').join('')}</span><span class="nm">${l.t}</span></button>`}).join('')}</div></section>`).join('');
+}
+
+let cur=null;
+function startLesson(i){
+  if(!open(i))return;
+  const l=LS[i];
+  cur={i,l,text:gen(l),pos:0,good:0,bad:0,t0:0,miss:{},err:new Set(),state:'intro'};
+  document.body.classList.add('in');window.scrollTo(0,0);
+  $('lTitle').textContent=`Lesson ${i+1}: ${l.t}`;
+  $('txt').innerHTML=[...cur.text].map(c=>`<span>${c.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`).join('');
+  updateStats();paint();
+  const nk=[...l.keys];
+  let body;
+  if(nk.length)body=`<p>New keys</p><div class="newk">${nk.map(c=>`<span style="--c:var(--f${COL[MAP[c].f]})">${c.toUpperCase()}</span>`).join('')}</div><p>${nk.map(c=>`${c.toUpperCase()} uses your ${FN[MAP[c].f]}`).join('. ')}.</p>`;
+  else if(l.x==='cap')body=`<p>To make a capital, hold <b>Shift</b> with the pinky on the <b>other</b> hand, then press the letter.</p>`;
+  else if(l.w)body=`<p>Real words using the keys you know. Keep your fingers on the home row between words.</p>`;
+  else body=`<p>Type each sentence. Use Shift for capitals and your thumb for space.</p>`;
+  if(i===0)body+=`<p>Rest your fingers on A S D F and J K L ;. Thumbs on the space bar.</p>`;
+  showCard(`<h3>${l.t}</h3>${body}<div class="btns"><button class="go" id="goBtn">Start (press space)</button></div>`);
+  $('goBtn').onclick=begin;
+}
+function begin(){hideCard();cur.state='type';$('goBtn')&&$('goBtn').blur()}
+function showCard(h){$('card').innerHTML=h;$('pop').classList.add('show');const b=$('card').querySelector('.go');b&&b.focus()}
+function hideCard(){$('pop').classList.remove('show')}
+
+function paint(){
+  const sp=$('txt').children;
+  [...sp].forEach((s,j)=>{s.className=j<cur.pos?(cur.err.has(j)?'oops':'ok'):j===cur.pos?'cur':''});
+  const s=sp[cur.pos];if(s)s.scrollIntoView({block:'nearest'});
+  $('kbL').querySelectorAll('.key').forEach(k=>k.classList.remove('on','bad','tint'));
+  $('hands').querySelectorAll('.fg').forEach(g=>g.classList.remove('on'));
+  const ch=cur.text[cur.pos];if(ch===undefined){$('hint').textContent='';return}
+  const m=MAP[ch];if(!m){$('hint').textContent='';return}
+  const k=keyEl($('kbL'),m.id);k&&k.classList.add('on');
+  const fs=[m.f];
+  if(m.sh){const side=m.f<4?'shr':'shl';keyEl($('kbL'),side).classList.add('on');fs.push(m.f<4?7:0)}
+  $('hands').querySelectorAll('.fg').forEach(g=>{if(fs.includes(+g.dataset.f))g.classList.add('on')});
+  const name=ch===' '?'space':ch;
+  $('hint').innerHTML=`<em style="--hc:var(--f${COL[m.f]})">${name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</em> with your ${FN[m.f]}${m.sh?(m.f<4?' + right pinky on Shift':' + left pinky on Shift'):''}`;
+}
+function updateStats(){
+  const tot=cur.good+cur.bad,acc=tot?Math.round(cur.good/tot*100):100;
+  const min=cur.t0?(Date.now()-cur.t0)/60000:0,wpm=min>0.05?Math.round(cur.pos/5/min):0;
+  $('sAcc').textContent=acc;$('sWpm').textContent=wpm;$('bar').style.width=(cur.pos/cur.text.length*100)+'%';
+  return {acc,wpm};
+}
+function finish(){
+  cur.state='done';const {acc,wpm}=updateStats();
+  const s=acc>=97?3:acc>=90?2:acc>=80?1:0,i=cur.i,old=prog[i]||{s:0,w:0,a:0};
+  prog[i]={s:Math.max(old.s,s),w:Math.max(old.w,wpm),a:Math.max(old.a,acc)};save();
+  const tricky=Object.entries(cur.miss).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>c===' '?'space':c.toUpperCase());
+  const msg=s===3?'Perfect fingers!':s===2?'Great typing!':s===1?'You did it!':'So close! Get 80% right to unlock the next stone.';
+  const hasNext=i+1<LS.length&&s>0;
+  showCard(`<h3>${msg}</h3><div class="big">${[1,2,3].map(n=>n<=s?'<i>&#9733;</i>':'&#9733;').join('')}</div><div class="res"><div><b>${acc}%</b><span>right</span></div><div><b>${wpm}</b><span>words/min</span></div></div>${tricky.length?`<p>Keys to practise: ${tricky.join(', ')}</p>`:'<p>No mistakes at all!</p>'}<div class="btns"><button id="again">Try again</button>${hasNext?'<button class="go" id="nextBtn">Next lesson</button>':'<button class="go" id="mapBtn">Back to trail</button>'}</div>`);
+  $('again').onclick=()=>{hideCard();startLesson(i)};
+  if(hasNext)$('nextBtn').onclick=()=>{hideCard();startLesson(i+1)};else $('mapBtn').onclick=toMap;
+}
+function toMap(){hideCard();cur=null;document.body.classList.remove('in');renderMap();window.scrollTo(0,0)}
+
+document.addEventListener('keydown',e=>{
+  if(!cur||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'){toMap();return}
+  if(cur.state==='intro'){if(e.key===' '||e.key==='Enter'){e.preventDefault();begin()}return}
+  if(cur.state!=='type'||e.key.length!==1)return;
+  e.preventDefault();
+  if(!cur.t0)cur.t0=Date.now();
+  const want=cur.text[cur.pos],span=$('txt').children[cur.pos];
+  if(e.key===want){cur.good++;cur.pos++;paint();if(cur.pos>=cur.text.length)finish();else updateStats();return}
+  cur.bad++;cur.err.add(cur.pos);cur.miss[want]=(cur.miss[want]||0)+1;
+  span.classList.remove('err');void span.offsetWidth;span.classList.add('err');
+  const m=MAP[e.key.toLowerCase()]||MAP[e.key];if(m){const k=keyEl($('kbL'),m.id);if(k){k.classList.add('bad');setTimeout(()=>k.classList.remove('bad'),250)}}
+  updateStats();
+});
+
+$('back').onclick=toMap;
+$('cont').onclick=()=>startLesson(+$('cont').dataset.i);
+$('units').addEventListener('click',e=>{const b=e.target.closest('.stone');if(b)startLesson(+b.dataset.i)});
+$('unlock').onclick=()=>{prog.all=!prog.all;save();$('unlock').textContent=prog.all?'Lock lessons again':'Unlock all (parents)';renderMap()};
+let armed=false;
+$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Tap again to erase all stars';setTimeout(()=>{armed=false;$('reset').textContent='Reset progress'},3000);return}
+  prog={};save();armed=false;$('reset').textContent='Reset progress';$('unlock').textContent='Unlock all (parents)';renderMap()};
+
+function start(data){
+  try{prog=(data&&data.prog)||JSON.parse(localStorage.getItem('typingTrail')||'{}')}catch(e){prog={}}
+  if(prog.all)$('unlock').textContent='Lock lessons again';
+  renderMap();
+}
+window.claude?.hot?.snapshot?.(()=>({prog}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
